@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Build an ES options position, inspect each leg, and explore its combined profit and loss.">
+  <title>ES Options Workspace</title>
+  <link rel="stylesheet" href="./workspace.css">
+  <script defer src="./model.js"></script>
+  <script defer src="./workspace.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">∿</span> ES <strong>Options Workspace</strong></a>
+    <span class="topbar-note">Construct. Explore. Understand.</span>
+    <button id="help-open" class="quiet" type="button">How it works</button>
+    <a class="wiki-link" href="../">Research wiki ↗</a>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Strategy parameters">
+      <div class="section-title">CONSTRUCTION</div>
+      <label for="preset">Strategy preset</label>
+      <select id="preset"></select>
+      <button type="button" id="reload" class="quiet wide">Reload preset at entry price</button>
+      <p class="hint">Loading a preset replaces the legs. Editing a leg makes the construction custom.</p>
+
+      <div class="section-title">AT ENTRY</div>
+      <label for="entry">ES underlying <output id="entry-value" for="entry">7,000</output></label>
+      <input id="entry" type="range" min="6000" max="8000" step="10" value="7000">
+      <div class="range-ends"><span>6,000</span><span>8,000</span></div>
+      <label class="check"><input id="follow" type="checkbox"> Move strikes with entry</label>
+      <p id="strike-hint" class="hint">Strikes stay fixed when entry changes.</p>
+      <label for="iv">Entry IV <output id="iv-value" for="iv">18%</output></label>
+      <input id="iv" type="range" min="1" max="100" step="0.5" value="18">
+
+      <div class="section-title">EXIT SCENARIO</div>
+      <label for="days">Days forward <output id="days-value" for="days">0</output></label>
+      <input id="days" type="range" min="0" max="21" step="0.25" value="0">
+      <p id="expiry-hint" class="hint">Limited to the first option expiry.</p>
+      <label for="iv-shift">IV change <output id="shift-value" for="iv-shift">0 pts</output></label>
+      <input id="iv-shift" type="range" min="-17" max="82" step="0.5" value="0">
+      <p id="exit-iv" class="hint">Exit IV: 18% for every option leg.</p>
+      <label class="check"><input id="compare" type="checkbox"> Show expiry settlement</label>
+      <p class="hint">Pin an ES price on the chart to see what the strategy earns or loses if ES settles there.</p>
+
+      <div class="section-title">CHART</div>
+      <label for="span">Price range around entry</label>
+      <select id="span"><option value="250">±250 points</option><option value="500" selected>±500 points</option><option value="1000">±1,000 points</option><option value="1500">±1,500 points</option></select>
+      <p class="hint">Scroll up over the chart to widen the range; down to zoom in. Range stays centered on entry.</p>
+      <label class="check"><input id="show-legs" type="checkbox" checked> Show individual leg curves</label>
+      <button id="reset-price" class="quiet wide" type="button">Pin scenario to entry price</button>
+      <p class="sidebar-foot">ES options &amp; futures · $50 / point<br>Model premiums · before trading costs</p>
+    </aside>
+
+    <main>
+      <section class="construction" aria-labelledby="construction-title">
+        <div class="construction-heading">
+          <div><h1 id="construction-title">Bull call spread</h1><p>Signed quantities: + long / − short. Prices in points; cash flows and P&amp;L in dollars.</p></div>
+          <div class="actions"><button id="add-option" type="button">+ Option leg</button><button id="add-future" type="button">+ ES future</button></div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption class="sr-only">Editable construction, entry premiums and values at the pinned scenario price</caption>
+            <thead><tr><th scope="col">Leg</th><th scope="col">Qty</th><th scope="col">Strike</th><th scope="col">Entry DTE</th><th scope="col">Entry price <small>pts / contract</small></th><th scope="col">Entry cash flow <small>all contracts</small></th><th scope="col">Scenario price <small>pts / contract</small></th><th scope="col">Scenario cash flow <small>close all contracts</small></th><th scope="col">Leg P&amp;L</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+            <tbody id="legs"></tbody>
+            <tfoot><tr><th scope="row" colspan="5">Combined position</th><td id="entry-total"></td><td></td><td id="exit-total"></td><td id="pnl-total"></td><td></td></tr></tfoot>
+          </table>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <p id="table-note" class="table-note">Futures cash flows exclude notional and margin; their P&amp;L is included in the combined total.</p>
+        <section id="comparison" hidden aria-labelledby="comparison-title">
+          <h2 id="comparison-title">Exercise and assignment at expiry</h2>
+          <p id="comparison-context"></p>
+          <div class="table-scroll"><table><thead><tr><th>Leg</th><th>Outcome at expiry</th><th>Net profit or loss <small>including entry premium</small></th></tr></thead><tbody id="comparison-legs"></tbody><tfoot id="comparison-total"></tfoot></table></div>
+          <p>Delivered futures are valued at settlement. Later ES moves are excluded.</p>
+        </section>
+      </section>
+      <section class="chart-section" aria-labelledby="chart-title">
+        <div class="chart-heading">
+          <div><h2 id="chart-title">Net profit &amp; loss</h2><p id="chart-context"></p></div>
+          <div class="scenario-readout" aria-live="polite"><span id="scenario-label">Pinned ES 7,000</span><strong id="scenario-pnl">$0.00</strong></div>
+        </div>
+        <div id="chart" class="chart" tabindex="0" role="slider" aria-label="Pinned ES scenario price; use arrow keys to change, Home or End for range limits" aria-valuemin="6500" aria-valuemax="7500" aria-valuenow="7000">
+          <svg id="plot" role="img" aria-label="Combined and per-leg profit and loss versus ES scenario price"></svg>
+          <div id="chart-tip" class="chart-tip" hidden></div>
+        </div>
+        <div class="chart-footer"><div id="legend" class="legend"></div><span>Scroll ↑ widen / ↓ zoom in · click to pin · ← → when focused</span></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="help">
+    <div class="dialog-heading"><h2>From construction to P&amp;L</h2><button id="help-close" type="button" aria-label="Close help">×</button></div>
+    <p><strong>Entry ES and IV price the opening trade.</strong> Moving either recalculates entry premiums. The strike toggle chooses whether entry-price moves also shift option strikes. Reloading a preset sets its strikes relative to entry.</p>
+    <p><strong>Days forward and IV change price the closing scenario.</strong> Click the chart to pin a future ES price; the table shows every leg at that same price, time and IV. Hovering previews P&amp;L without moving the pinned table. Keyboard arrows move the pin 10 points (Shift: 100); Home and End select the chart limits.</p>
+    <p><strong>Option P&amp;L = signed quantity × (scenario premium − entry premium) × $50.</strong> Long options are paid for at entry and sold at exit; short options receive premium at entry and are bought back at exit. Futures P&amp;L = signed quantity × (scenario ES − entry ES) × $50.</p>
+    <p>The thick blue curve is the sum of the thinner leg curves. The table total is for the pinned price. There is no separate expiration curve: move days forward to the first expiry to view that scenario.</p>
+    <p><strong>Zoom the price range:</strong> use a vertical two-finger scroll or mouse wheel over the chart. Scroll up to widen the ES range and compress the curves horizontally; scroll down to narrow it. The sidebar shows the current range. Zoom is centered on entry, from ±50 points up to a range that keeps ES prices positive. If the pinned price falls outside a narrowed range, it moves to the nearest visible edge. The vertical P&amp;L scale adjusts to the visible curves.</p>
+    <p><strong>Model:</strong> European Black-76 on ES futures; 4.5% interest; trading days / 252; flat IV shared by all legs, with the scenario change applied in percentage points. At zero remaining time, options use intrinsic value. In calendars, later legs retain time value. All options are assumed to reference the same underlying futures contract.</p>
+    <p><strong>Show expiry settlement</strong> shows the profit or loss from keeping every option until its own expiry. It assumes ES settles at the pinned price on each expiry date. In-the-money longs exercise, in-the-money shorts are assigned, and all other options expire worthless. Exercising a call delivers a long ES future at the strike; exercising a put delivers a short future. Assignment gives the seller the opposite position.</p>
+    <p>These are theoretical premiums, not live quotes. P&amp;L excludes fees, slippage, financing and margin. The chart range is not a maximum-loss bound. There is no automatic hedge rolling or price path beyond the first expiry.</p>
+  </dialog>
+  <noscript>This calculator needs JavaScript to price and chart the construction.</noscript>
+</body>
+</html>
