@@ -2,9 +2,17 @@
 
 Use the calculator to answer two questions about an E-mini S&P 500 (ES) futures and options position: **What would I make if I closed it on a chosen day?** And **what would I make if I held it to expiry?**
 
-## Open the calculator
+## Run the calculator locally
 
-With a local copy of the repository, open [index.html](./index.html) in your browser. Keep the JavaScript and CSS files in the same folder. No installation or market data connection is required.
+The quickest way is to open `docs/calculator/index.html` from your local copy of the repository in a browser. Keep the JavaScript and CSS files beside it. No build step or market data connection is required.
+
+To run it on a local web server instead, use Python 3. From the **repository root**, run:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs/calculator
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in your browser. You should see **ES Options Workspace** with the **Bull call spread** preset selected. Keep the terminal open while using the calculator; press `Ctrl+C` to stop the server.
 
 ## Try a 7,100 call
 
